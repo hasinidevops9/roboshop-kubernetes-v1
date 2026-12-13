@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 00-namespace.yaml
+  - 01-mongodb.yaml
+  - 02-mysql.yaml
+  - 03-redis.yaml
+  - 04-rabbitmq.yaml
+  - 10-user.yaml
+  - 11-catalogue.yaml
+  - 12-cart.yaml
+  - 13-shipping.yaml
+  - 14-payment.yaml
+  - 15-ratings.yaml
+  - 16-orders.yaml
+  - 17-notification.yaml
+  - 18-frontend.yaml

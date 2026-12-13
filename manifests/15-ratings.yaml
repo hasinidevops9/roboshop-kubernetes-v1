@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ratings-config
+  namespace: roboshop
+data:
+  MYSQL_HOST: mysql
+  MYSQL_USER: ratings
+  MYSQL_PASSWORD: RoboShop@1
+  MYSQL_DATABASE: ratings
+  PORT: "8006"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ratings
+  namespace: roboshop
+  labels:
+    app: ratings
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ratings
+  template:
+    metadata:
+      labels:
+        app: ratings
+    spec:
+      initContainers:
+        - name: wait-for-mysql
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z mysql 3306; do echo waiting for mysql; sleep 2; done"]
+      containers:
+        - name: ratings
+          image: 241227969816.dkr.ecr.us-east-1.amazonaws.com/rating:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8006
+              name: http
+          envFrom:
+            - configMapRef:
+                name: ratings-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ratings
+  namespace: roboshop
+  labels:
+    app: ratings
+spec:
+  selector:
+    app: ratings
+  ports:
+    - name: http
+      port: 8006
+      targetPort: http
